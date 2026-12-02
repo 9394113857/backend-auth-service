@@ -2,6 +2,8 @@
 # AUTH ROUTES – API LAYER
 # =====================================================
 
+import re
+
 from flask import Blueprint, request, jsonify, current_app, g
 from flask_jwt_extended import (
     create_access_token,
@@ -18,6 +20,13 @@ from ..models.token_blacklist import TokenBlocklist
 from ..models.user import User
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _display_name_from_email(email):
+    """Build a friendly display name from the existing email field."""
+    local_part = (email or "").split("@", 1)[0]
+    words = [word for word in re.sub(r"[._-]+", " ", local_part).split() if word]
+    return " ".join(word[:1].upper() + word[1:] for word in words) or "there"
 
 
 @auth_bp.get("/")
@@ -102,7 +111,12 @@ def profile():
     current_app.logger.info(
         f"[REQ:{g.request_id}] Profile accessed user_id={user_id}"
     )
-    return jsonify({"user_id": user_id, "role": user.role or "user"}), 200
+    return jsonify({
+        "user_id": user_id,
+        "role": user.role or "user",
+        "email": user.email,
+        "display_name": _display_name_from_email(user.email),
+    }), 200
 
 
 @auth_bp.post("/refresh")
