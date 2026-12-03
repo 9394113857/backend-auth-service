@@ -111,11 +111,26 @@ def test_logout(client):
         "password": "12345"
     })
 
-    token = login.json["access_token"]
+    access_token = login.json["access_token"]
+    refresh_token = login.json["refresh_token"]
 
     res = client.post(
         "/api/v1/auth/logout",
-        headers={"Authorization": f"Bearer {token}"}
+        json={"refresh_token": refresh_token},
+        headers={"Authorization": f"Bearer {access_token}"}
     )
 
     assert res.status_code == 200
+
+    # Logout must revoke both token types, not only clear browser storage.
+    profile = client.get(
+        "/api/v1/auth/profile",
+        headers={"Authorization": f"Bearer {access_token}"}
+    )
+    assert profile.status_code == 401
+
+    refreshed = client.post(
+        "/api/v1/auth/refresh",
+        headers={"Authorization": f"Bearer {refresh_token}"}
+    )
+    assert refreshed.status_code == 401
