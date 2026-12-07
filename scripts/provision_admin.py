@@ -1,14 +1,21 @@
 """Promote an existing account to Admin from an authorized operator shell.
 
 Example:
-python scripts/provision_admin.py \
-  --email admin@example.com \
-  --confirm-email admin@example.com \
+python scripts/provision_admin.py \\
+  --email admin@example.com \\
+  --confirm-email admin@example.com \\
   --reason "Initial platform administrator"
 """
 
 import argparse
+from pathlib import Path
 import sys
+
+# Make the repository root importable when this file is executed directly.
+# This keeps the documented command working without requiring PYTHONPATH=.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from app import create_app
 from app.services.admin_provisioning_service import (
