@@ -99,3 +99,30 @@ def test_rejects_unsupported_existing_role(app):
             )
 
         assert user.role == "service"
+
+
+def test_provisioning_cli_help_works_without_pythonpath(tmp_path):
+    """Smoke-test the documented direct CLI invocation without PYTHONPATH."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    repository_root = Path(__file__).resolve().parents[2]
+    script = repository_root / "scripts" / "provision_admin.py"
+    environment = os.environ.copy()
+    environment.pop("PYTHONPATH", None)
+
+    completed = subprocess.run(
+        [sys.executable, str(script), "--help"],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert "--confirm-email" in completed.stdout
+    assert "--reason" in completed.stdout
