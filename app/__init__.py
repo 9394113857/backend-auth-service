@@ -8,6 +8,7 @@ from flask import Flask, jsonify, g, request
 
 from .config import Config
 from .extensions import db, migrate, jwt, cors
+from sqlalchemy import text
 from .models.token_blacklist import TokenBlocklist
 
 from .errors.handlers import register_error_handlers
@@ -196,5 +197,27 @@ def create_app(testing: bool = False):
             "status": "auth-service UP",
             "build": info
         }), 200
+
+
+    # =================================================
+    # READ-ONLY DATABASE READINESS
+    # =================================================
+    @app.get("/health/ready")
+    def database_readiness():
+        try:
+            with db.engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+            return jsonify({
+                "status": "ready",
+                "service": "backend-auth-service",
+                "checks": {"http": "ok", "database": "connected"}
+            }), 200
+        except Exception:
+            # Never expose credentials or internal database errors.
+            return jsonify({
+                "status": "not_ready",
+                "service": "backend-auth-service",
+                "checks": {"http": "ok", "database": "unavailable"}
+            }), 503
 
     return app
