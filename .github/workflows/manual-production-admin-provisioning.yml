@@ -1,0 +1,81 @@
+name: Manual Production Admin Provisioning
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_email:
+        description: "Type the exact existing account email to confirm the target"
+        required: true
+        type: string
+      database_confirmation:
+        description: "Type: I_VERIFIED_RENDER_PRODUCTION_DATABASE"
+        required: true
+        type: string
+      reason:
+        description: "Audit reason for this one-time promotion"
+        required: true
+        default: "Initial platform administrator"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-admin-provisioning
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Promote the pre-approved existing account
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TARGET_EMAIL: raghunadhbr@gmail.com
+      CONFIRM_EMAIL: ${{ inputs.confirm_email }}
+      DATABASE_CONFIRMATION: ${{ inputs.database_confirmation }}
+      PROVISION_REASON: ${{ inputs.reason }}
+    steps:
+      - name: Validate operator confirmations
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${CONFIRM_EMAIL,,}" != "$TARGET_EMAIL" ]]; then
+            echo "::error::Confirmation email does not match the fixed target account."
+            exit 1
+          fi
+          if [[ "$DATABASE_CONFIRMATION" != "I_VERIFIED_RENDER_PRODUCTION_DATABASE" ]]; then
+            echo "::error::You must verify that the GitHub DATABASE_URL secret targets the same production Auth database configured in Render."
+            exit 1
+          fi
+          if [[ -z "$PROVISION_REASON" || ${#PROVISION_REASON} -lt 8 ]]; then
+            echo "::error::Reason must contain at least 8 characters."
+            exit 1
+          fi
+          if [[ -z "$DATABASE_URL" ]]; then
+            echo "::error::Repository secret DATABASE_URL is not configured."
+            exit 1
+          fi
+          echo "Operator confirmations passed. Target account is fixed to the approved email."
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Provision the existing administrator account
+        run: |
+          python scripts/provision_admin.py \
+            --email "$TARGET_EMAIL" \
+            --confirm-email "$CONFIRM_EMAIL" \
+            --reason "$PROVISION_REASON"
