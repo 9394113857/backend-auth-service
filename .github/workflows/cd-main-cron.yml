@@ -74,41 +74,4 @@ jobs:
           fi
 
       # =========================
-      # 📧 Email Success
       # =========================
-      - name: Email Success
-        if: success()
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 587
-          username: ${{ secrets.MAIL_USERNAME_MAIN }}
-          password: ${{ secrets.MAIL_PASSWORD_MAIN }}
-          subject: "🚀 CD SUCCESS - FORCE DEPLOY"
-          to: ${{ secrets.MAIL_USERNAME_MAIN }}
-          from: ${{ secrets.MAIL_USERNAME_MAIN }}
-          body: |
-            🚀 Deployment SUCCESS
-
-            🌐 URL:
-            ${{ env.URL }}
-
-            🐳 Version:
-            ${{ env.VERSION }}
-
-      # =========================
-      # ❌ Email Failure
-      # =========================
-      - name: Email Failure
-        if: failure()
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 587
-          username: ${{ secrets.MAIL_USERNAME_MAIN }}
-          password: ${{ secrets.MAIL_PASSWORD_MAIN }}
-          subject: "🚨 CD FAILED"
-          to: ${{ secrets.MAIL_USERNAME_MAIN }}
-          from: ${{ secrets.MAIL_USERNAME_MAIN }}
-          body: |
-            🚨 Deployment FAILED
